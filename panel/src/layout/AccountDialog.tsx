@@ -215,14 +215,20 @@ function ChangeIdentifiersTab() {
     const handleCfxreIdBlur = async () => {
         if (!cfxreId) return;
         const trimmed = cfxreId.trim();
+        const launcher = window.txConsts.launcher;
         if (/^\d+$/.test(trimmed)) {
-            setCfxreId(`fivem:${trimmed}`);
-        } else if (!trimmed.startsWith('fivem:')) {
+            setCfxreId(`${launcher}:${trimmed}`);
+        } else if (!trimmed.startsWith(`${launcher}:`)) {
+            if (launcher === 'vmp') {
+                setError('Enter the numeric VMP user ID.');
+                return;
+            }
             try {
                 setIsConvertingFivemId(true);
-                const forumData = await fetchWithTimeout(`https://forum.cfx.re/u/${trimmed}.json`);
-                if (forumData.user && typeof forumData.user.id === 'number') {
-                    setCfxreId(`fivem:${forumData.user.id}`);
+                const forumData = await fetchWithTimeout(`https://forum.cfx.re/u/${encodeURIComponent(trimmed)}.json`);
+                const userId = forumData.user?.id;
+                if (typeof userId === 'number') {
+                    setCfxreId(`${launcher}:${userId}`);
                 } else {
                     setError('Could not find the user in the forum. Make sure you typed the username correctly.');
                 }
@@ -254,13 +260,13 @@ function ChangeIdentifiersTab() {
                 </p>
                 <div className="space-y-3 pt-2 pb-6">
                     <div className="space-y-1">
-                        <Label htmlFor="cfxreId">FiveM identifier <span className="text-sm opacity-75 text-info">(optional)</span></Label>
+                        <Label htmlFor="cfxreId">{window.txConsts.launcher === 'vmp' ? 'VMP' : 'FiveM'} identifier <span className="text-sm opacity-75 text-info">(optional)</span></Label>
                         <Input
                             id="cfxreId"
                             autoCapitalize="none"
                             autoComplete="off"
                             autoCorrect="off"
-                            placeholder="fivem:000000"
+                            placeholder={`${window.txConsts.launcher}:000000`}
                             value={currIdsResp.isLoading || isConvertingFivemId ? 'loading...' : cfxreId}
                             disabled={currIdsResp.isLoading || isConvertingFivemId}
                             autoFocus

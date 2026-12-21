@@ -66,9 +66,14 @@ Also, check our [Feature Graveyard](docs/feature-graveyard.md) for the features 
 - To start txAdmin, simply run FXServer **without** any `+exec server.cfg` launch argument, and FXServer will automatically start txAdmin.
 - On first boot, a `txData` directory will be created to store txAdmin files, and you will need to open the URL provided in the console to configure your account and server.
 
+## Building from source
+
+Run `python build.py` from any directory. It installs dependencies when needed and builds the complete distribution into `dist/` without a `.env` file or release tag. The default local version comes from `package.json` with a `-local` suffix; a `GITHUB_REF` release tag still overrides it.
+
   
 ## Configuration & Integrations
 - Most configuration can be done inside the txAdmin settings page, but some configs (such as TCP interface & port) are only available through  Environment Variables, please see [docs/env-config.md](docs/env-config.md).
+- To use a VMP server, set `set sv_launcher vmp` in its `server.cfg`. The default is `fivem`. This selects VMP player IDs, 18-character licenses, hardware tokens, and VMP account login. VMP players without identifiers can join when the allowlist is disabled and the launcher supplies at least two distinct hardware tokens. Such players are checked against token bans but are not saved to the license-keyed player database.
 - You can listen to server events broadcasted by txAdmin to allow for custom behavior in your resources, please see [docs/events.md](docs/events.md).
 
 

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { SemVer } from 'semver';
+import { SemVer, valid as validSemver } from 'semver';
 import config from './config';
 
 
@@ -80,32 +80,24 @@ export const getFxsPaths = (fxserverPath: string) => {
 
 
 /**
- * Extracts the version from the GITHUB_REF env var and detects if pre-release
- * NOTE: to run locally: `GITHUB_REF="refs/tags/v9.9.9" npm run build`
+ * Uses a release tag when present, otherwise builds with a local version.
  */
-export const getPublishVersion = (isOptional: boolean) => {
+export const getPublishVersion = () => {
     const workflowRef = process.env.GITHUB_REF;
     try {
-        if (!workflowRef) {
-            if (isOptional) {
-                return {
-                    txVersion: '9.9.9-dev',
-                    isPreRelease: false,
-                    preReleaseExpiration: '0',
-                };
-            } else {
-                throw new Error('No --tag found.');
-            }
-        }
-        const refRemoved = workflowRef.replace(/^(refs\/tags\/)?v/, '');
-        const parsedVersion = new SemVer(refRemoved);
+        const packageVersion = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
+        const tagVersion = workflowRef?.startsWith('refs/tags/v')
+            ? workflowRef.slice('refs/tags/v'.length)
+            : /^v?\d+\.\d+\.\d+/.test(workflowRef ?? '')
+                ? workflowRef!.replace(/^v/, '')
+                : undefined;
+        const parsedVersion = new SemVer(tagVersion && validSemver(tagVersion) ? tagVersion : `${packageVersion}-local`);
         const isPreRelease = parsedVersion.prerelease.length > 0;
-        const potentialExpiration = new Date().setUTCHours(24 * config.preReleaseExpirationDays, 0, 0, 0);
         console.log(`txAdmin version ${parsedVersion.version}.`);
         return {
             txVersion: parsedVersion.version,
             isPreRelease,
-            preReleaseExpiration: isPreRelease ? potentialExpiration.toString() : '0',
+            preReleaseExpiration: '0',
         };
     } catch (error) {
         console.error('Version setup failed: ' + error.message);

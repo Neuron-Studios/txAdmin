@@ -1,4 +1,4 @@
-import { test, expect, suite, it } from 'vitest';
+import { test, expect, suite, it, vi } from 'vitest';
 import * as idUtils from './idUtils';
 import { shortenId } from '@shared/utils';
 
@@ -39,6 +39,27 @@ test('parseLaxIdsArrayInput', () => {
 test('getIdFromOauthNameid', () => {
     expect(idUtils.getIdFromOauthNameid('https://forum.cfx.re/internal/user/555555')).toBe('fivem:555555');
     expect(idUtils.getIdFromOauthNameid('xxxxx')).toBe(false);
+});
+
+test('VMP identifiers, hardware tokens and token-only joins', () => {
+    const originalGetConvar = globalThis.GetConvar;
+    vi.stubGlobal('GetConvar', (name: string, fallback: string) =>
+        name === 'sv_launcher' ? 'vmp' : originalGetConvar(name, fallback));
+    try {
+        const tokenA = 'a'.repeat(32);
+        const tokenB = 'b'.repeat(32);
+        expect(idUtils.parsePlayerId('vmp:12345').isIdValid).toBe(true);
+        expect(idUtils.parsePlayerId('fivem:12345').isIdValid).toBe(false);
+        expect(idUtils.parsePlayerId(`license:${'a'.repeat(18)}`).isIdValid).toBe(true);
+        expect(idUtils.filterPlayerHwids([tokenA, 'invalid']).validHwidsArray).toEqual([tokenA]);
+        expect(idUtils.parseLaxIdsArrayInput(tokenA).validHwids).toEqual([tokenA]);
+        expect(idUtils.isTokenOnlyJoinEligible('disabled', [], [tokenA, tokenB])).toBe(true);
+        expect(idUtils.isTokenOnlyJoinEligible('disabled', [], [tokenA, tokenA])).toBe(false);
+        expect(idUtils.isTokenOnlyJoinEligible('approvedLicense', [], [tokenA, tokenB])).toBe(false);
+        expect(idUtils.getIdFromOauthNameid('12345')).toBe('vmp:12345');
+    } finally {
+        vi.stubGlobal('GetConvar', originalGetConvar);
+    }
 });
 
 //NOTE: testing here because the @shared workspace has no tests

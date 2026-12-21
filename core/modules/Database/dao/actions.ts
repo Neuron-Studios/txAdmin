@@ -92,7 +92,9 @@ export default class ActionsDao {
         hwids?: string[], //only used for bans
     ): string {
         //Sanity check
-        if (!Array.isArray(ids) || !ids.length) throw new Error('Invalid ids array.');
+        if (!Array.isArray(ids) || (!ids.length && (!Array.isArray(hwids) || !hwids.length))) {
+            throw new Error('A ban requires identifiers or hardware tokens.');
+        }
         if (typeof author !== 'string' || !author.length) throw new Error('Invalid author.');
         if (typeof reason !== 'string' || !reason.length) throw new Error('Invalid reason.');
         if (expiration !== false && (typeof expiration !== 'number')) throw new Error('Invalid expiration.');

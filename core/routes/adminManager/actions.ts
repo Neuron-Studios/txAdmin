@@ -3,6 +3,7 @@ import { customAlphabet } from 'nanoid';
 import dict49 from 'nanoid-dictionary/nolookalikes';
 import got from '@lib/got';
 import consts from '@shared/consts';
+import { getLauncher } from '@lib/launcher';
 import consoleFactory from '@lib/console';
 import { AuthedCtx } from '@modules/WebServer/ctxTypes';
 const console = consoleFactory(modulename);
@@ -83,9 +84,12 @@ async function handleAdd(ctx: AuthedCtx) {
     let citizenfxData: ProviderDataType | false = false;
     if (citizenfxID.length) {
         try {
-            if (consts.validIdentifiers.fivem.test(citizenfxID)) {
+            if (consts.validIdentifiers[getLauncher()].test(citizenfxID)) {
                 const id = citizenfxID.split(':')[1];
-                const res = await got(`https://policy-live.fivem.net/api/getUserInfo/${id}`, cfxHttpReqOptions).json<any>();
+                const url = getLauncher() === 'vmp'
+                    ? `https://api.vmp.ir/other/forum.php?work=getUser&id=${id}`
+                    : `https://policy-live.fivem.net/api/getUserInfo/${id}`;
+                const res = await got(url, cfxHttpReqOptions).json<any>();
                 if (!res.username || !res.username.length) {
                     return ctx.send({ type: 'danger', message: 'Invalid CitizenFX ID1' });
                 }
@@ -93,14 +97,14 @@ async function handleAdd(ctx: AuthedCtx) {
                     id: res.username,
                     identifier: citizenfxID,
                 };
-            } else if (consts.regexValidFivemUsername.test(citizenfxID)) {
+            } else if (getLauncher() === 'fivem' && consts.regexValidFivemUsername.test(citizenfxID)) {
                 const res = await got(`https://forum.cfx.re/u/${citizenfxID}.json`, cfxHttpReqOptions).json<any>();
                 if (!res.user || typeof res.user.id !== 'number') {
                     return ctx.send({ type: 'danger', message: 'Invalid CitizenFX ID2' });
                 }
                 citizenfxData = {
                     id: citizenfxID,
-                    identifier: `fivem:${res.user.id}`,
+                    identifier: `${getLauncher()}:${res.user.id}`,
                 };
             } else {
                 return ctx.send({ type: 'danger', message: 'Invalid CitizenFX ID3' });
@@ -188,9 +192,12 @@ async function handleEdit(ctx: AuthedCtx) {
     let citizenfxData: ProviderDataType | false = false;
     if (citizenfxID.length) {
         try {
-            if (consts.validIdentifiers.fivem.test(citizenfxID)) {
+            if (consts.validIdentifiers[getLauncher()].test(citizenfxID)) {
                 const id = citizenfxID.split(':')[1];
-                const res = await got(`https://policy-live.fivem.net/api/getUserInfo/${id}`, cfxHttpReqOptions).json<any>();
+                const url = getLauncher() === 'vmp'
+                    ? `https://api.vmp.ir/other/forum.php?work=getUser&id=${id}`
+                    : `https://policy-live.fivem.net/api/getUserInfo/${id}`;
+                const res = await got(url, cfxHttpReqOptions).json<any>();
                 if (!res.username || !res.username.length) {
                     return ctx.send({ type: 'danger', message: '(ERR1) Invalid CitizenFX ID' });
                 }
@@ -198,14 +205,14 @@ async function handleEdit(ctx: AuthedCtx) {
                     id: res.username,
                     identifier: citizenfxID,
                 };
-            } else if (consts.regexValidFivemUsername.test(citizenfxID)) {
+            } else if (getLauncher() === 'fivem' && consts.regexValidFivemUsername.test(citizenfxID)) {
                 const res = await got(`https://forum.cfx.re/u/${citizenfxID}.json`, cfxHttpReqOptions).json<any>();
                 if (!res.user || typeof res.user.id !== 'number') {
                     return ctx.send({ type: 'danger', message: '(ERR2) Invalid CitizenFX ID' });
                 }
                 citizenfxData = {
                     id: citizenfxID,
-                    identifier: `fivem:${res.user.id}`,
+                    identifier: `${getLauncher()}:${res.user.id}`,
                 };
             } else {
                 return ctx.send({ type: 'danger', message: '(ERR3) Invalid CitizenFX ID' });

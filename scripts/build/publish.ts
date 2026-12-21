@@ -9,7 +9,7 @@ import { buildResource } from './resource';
 
 
 //Detect the tag/version and set the .cienv file
-const { txVersion, isPreRelease, preReleaseExpiration } = getPublishVersion(false);
+const { txVersion, isPreRelease, preReleaseExpiration } = getPublishVersion();
 fs.writeFileSync('.github/.cienv', `TX_IS_PRERELEASE=${isPreRelease}\n`);
 
 //Copy static files

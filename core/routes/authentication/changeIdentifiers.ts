@@ -5,6 +5,7 @@ import consts from '@shared/consts';
 import { GenericApiResp } from '@shared/genericApiTypes';
 import { z } from 'zod';
 import got from '@lib/got';
+import { getLauncher } from '@lib/launcher';
 const console = consoleFactory(modulename);
 
 //Helpers 
@@ -36,9 +37,13 @@ export default async function AuthChangeIdentifiers(ctx: AuthedCtx) {
     let citizenfxData: ProviderDataType | false = false;
     if (cfxreId.length) {
         try {
-            if (consts.validIdentifiers.fivem.test(cfxreId)) {
+            const launcher = getLauncher();
+            if (consts.validIdentifiers[launcher].test(cfxreId)) {
                 const id = cfxreId.split(':')[1];
-                const res = await got(`https://policy-live.fivem.net/api/getUserInfo/${id}`, cfxHttpReqOptions).json<any>();
+                const url = launcher === 'vmp'
+                    ? `https://api.vmp.ir/other/forum.php?work=getUser&id=${id}`
+                    : `https://policy-live.fivem.net/api/getUserInfo/${id}`;
+                const res = await got(url, cfxHttpReqOptions).json<any>();
                 if (!res.username || !res.username.length) {
                     return ctx.send<GenericApiResp>({
                         error: `(ERR1) Invalid CitizenFX ID`,

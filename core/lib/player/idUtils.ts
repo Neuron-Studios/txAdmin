@@ -1,6 +1,7 @@
 import type { PlayerIdsObjectType } from "@shared/otherTypes";
 import consts from "@shared/consts";
 import { shortenId } from "@shared/utils";
+import { getLauncher } from '@lib/launcher';
 
 
 /**
@@ -14,7 +15,12 @@ export const parsePlayerId = (idString: string) => {
     const idlowerCased = idString.toLocaleLowerCase();
     const [idType, idValue] = idlowerCased.split(':', 2);
     const validator = consts.validIdentifiers[idType as keyof typeof consts.validIdentifiers];
-    if (validator && validator.test(idlowerCased)) {
+    const launcher = getLauncher();
+    const validLauncherId = (idType !== 'fivem' || launcher === 'fivem')
+        && (idType !== 'vmp' || launcher === 'vmp');
+    const validLicenseLength = !['license', 'license2'].includes(idType)
+        || idValue.length === (launcher === 'vmp' ? 18 : 40);
+    if (validator && validLauncherId && validLicenseLength && validator.test(idlowerCased)) {
         return { isIdValid: true, idType, idValue, idlowerCased };
     } else {
         return { isIdValid: false, idType, idValue, idlowerCased };
@@ -31,6 +37,7 @@ export const parsePlayerIds = (ids: string[]) => {
     const validIdsObject: PlayerIdsObjectType = {
         discord: null,
         fivem: null,
+        vmp: null,
         license: null,
         license2: null,
         live: null,
@@ -62,7 +69,10 @@ export const filterPlayerHwids = (hwids: string[]) => {
 
     for (const hwidString of hwids) {
         if (typeof hwidString !== 'string') continue;
-        if (consts.regexValidHwidToken.test(hwidString)) {
+        const validForLauncher = getLauncher() === 'vmp'
+            ? /^.{32,40}$/.test(hwidString)
+            : /^[0-9A-Fa-f]{1,2}:[0-9A-Fa-f]{64}$/.test(hwidString);
+        if (validForLauncher) {
             validHwidsArray.push(hwidString);
         } else {
             invalidHwidsArray.push(hwidString);
@@ -71,6 +81,15 @@ export const filterPlayerHwids = (hwids: string[]) => {
 
     return { invalidHwidsArray, validHwidsArray };
 }
+
+export const isTokenOnlyJoinEligible = (
+    whitelistMode: string,
+    validIds: string[],
+    validHwids: string[],
+) => getLauncher() === 'vmp'
+    && whitelistMode === 'disabled'
+    && validIds.length === 0
+    && new Set(validHwids).size >= 2;
 
 
 /**
@@ -93,23 +112,20 @@ export const parseLaxIdsArrayInput = (fullInput: string) => {
 
     for (const input of inputs) {
         if (input.includes(':')) {
-            if (consts.regexValidHwidToken.test(input)) {
+            if (filterPlayerHwids([input]).validHwidsArray.length) {
                 validHwids.push(input);
-            } else if (Object.values(consts.validIdentifiers).some((regex) => regex.test(input))) {
+            } else if (parsePlayerId(input).isIdValid) {
                 validIds.push(input);
             } else {
-                const [type, value] = input.split(':', 1);
-                if (consts.validIdentifierParts[type as keyof typeof consts.validIdentifierParts]?.test(value)) {
-                    validIds.push(input);
-                } else {
-                    invalids.push(input);
-                }
+                invalids.push(input);
             }
+        } else if (getLauncher() === 'vmp' && filterPlayerHwids([input]).validHwidsArray.length) {
+            validHwids.push(input);
         } else if (consts.validIdentifierParts.discord.test(input)) {
             validIds.push(`discord:${input}`);
         } else if (consts.validIdentifierParts.fivem.test(input)) {
-            validIds.push(`fivem:${input}`);
-        } else if (consts.validIdentifierParts.license.test(input)) {
+            validIds.push(`${getLauncher()}:${input}`);
+        } else if (consts.validIdentifierParts.license.test(input) && input.length === (getLauncher() === 'vmp' ? 18 : 40)) {
             validIds.push(`license:${input}`);
         } else if (consts.validIdentifierParts.steam.test(input)) {
             validIds.push(`steam:${input}`);
@@ -128,9 +144,12 @@ export const parseLaxIdsArrayInput = (fullInput: string) => {
  */
 export const getIdFromOauthNameid = (nameid: string) => {
     try {
+        if (getLauncher() === 'vmp') {
+            return /^\d{1,8}$/.test(nameid) ? `vmp:${nameid}` : false;
+        }
         const res = /\/user\/(\d{1,8})/.exec(nameid);
         //@ts-expect-error
-        return `fivem:${res[1]}`;
+        return `${getLauncher()}:${res[1]}`;
     } catch (error) {
         return false;
     }

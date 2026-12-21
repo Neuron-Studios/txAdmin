@@ -3,9 +3,8 @@ import cleanPlayerName from '@shared/cleanPlayerName';
 import { DatabaseActionWarnType, DatabasePlayerType, DatabaseWhitelistApprovalsType } from '@modules/Database/databaseTypes';
 import { cloneDeep, union } from 'lodash-es';
 import { now } from '@lib/misc';
-import { parsePlayerIds } from '@lib/player/idUtils';
+import { filterPlayerHwids, parsePlayerIds } from '@lib/player/idUtils';
 import consoleFactory from '@lib/console';
-import consts from '@shared/consts';
 import type FxPlayerlist from '@modules/FxPlayerlist';
 const console = consoleFactory(modulename);
 
@@ -174,9 +173,7 @@ export class ServerPlayer extends BasePlayer {
         const { validIdsArray, validIdsObject } = parsePlayerIds(playerData.ids);
         this.license = validIdsObject.license;
         this.idsOnline = validIdsArray;
-        this.hwidsOnline = playerData.hwids.filter(x => {
-            return typeof x === 'string' && consts.regexValidHwidToken.test(x);
-        });
+        this.hwidsOnline = filterPlayerHwids(playerData.hwids).validHwidsArray;
 
         //Processing player name
         const { displayName, pureName } = cleanPlayerName(playerData.name);

@@ -2,6 +2,7 @@ const modulename = 'WebCtxUtils';
 import fsp from "node:fs/promises";
 import path from "node:path";
 import type { InjectedTxConsts, ThemeType } from '@shared/otherTypes';
+import { getLauncher } from '@lib/launcher';
 import { txEnv, txDevEnv, txHostConfig } from "@core/globalData";
 import { AuthedCtx, CtxWithVars } from "./ctxTypes";
 import consts from "@shared/consts";
@@ -117,6 +118,7 @@ export default async function getReactIndex(ctx: CtxWithVars | AuthedCtx) {
     const basePath = (ctx.txVars.isWebInterface) ? '/' : consts.nuiWebpipePath;
     const injectedConsts: InjectedTxConsts = {
         //env
+        launcher: getLauncher(),
         fxsVersion: txEnv.fxsVersionTag,
         fxsOutdated: txCore.updateChecker.fxsUpdateData,
         txaVersion: txEnv.txaVersion,

@@ -174,8 +174,8 @@ async function handleBan(ctx: AuthedCtx, player: PlayerClass): Promise<GenericAp
     //Validating player - hwids.length can be zero 
     const allIds = player.allIdentifiers;
     const allHwids = player.allHardwareIdentifiers;
-    if (!allIds.length) {
-        return { error: 'Cannot ban a player with no identifiers.' }
+    if (!allIds.length && !allHwids.length) {
+        return { error: 'Cannot ban a player with no identifiers or hardware tokens.' }
     }
 
     //Register action

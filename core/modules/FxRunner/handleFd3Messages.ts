@@ -1,4 +1,5 @@
 import { anyUndefined } from '@lib/misc';
+import { setServerLauncher } from '@lib/launcher';
 import consoleFactory from '@lib/console';
 const console = consoleFactory('FXProc:FD3');
 
@@ -126,6 +127,7 @@ const handleFd3Messages = (mutex: string, trace: StructuredTraceType) => {
         && data.resource === 'monitor'
     ) {
         if (data.payload.type === 'txAdminHeartBeat') {
+            setServerLauncher(data.payload.launcher);
             txCore.fxMonitor.handleHeartBeat('fd3');
         } else if (data.payload.type === 'txAdminLogData') {
             txCore.logger.server.write(data.payload.logs, mutex);

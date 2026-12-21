@@ -3,6 +3,7 @@ import { DbInstance, SavePriority } from "../instance";
 import { DatabasePlayerType } from "../databaseTypes";
 import { DuplicateKeyError } from "../dbUtils";
 import consoleFactory from '@lib/console';
+import { getLauncher } from '@lib/launcher';
 const console = consoleFactory('DatabaseDao');
 
 
@@ -27,7 +28,10 @@ export default class PlayersDao {
      * Searches for a player in the database by the license, returns null if not found or false in case of error
      */
     findOne(license: string): DatabasePlayerType | null {
-        if (!/[0-9A-Fa-f]{40}/.test(license)) {
+        const validLicense = getLauncher() === 'vmp'
+            ? /^[0-9A-Fa-f]{18}$/.test(license)
+            : /^[0-9A-Fa-f]{40}$/.test(license);
+        if (!validLicense) {
             throw new Error('Invalid reference type');
         }
 

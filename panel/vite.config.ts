@@ -1,18 +1,14 @@
 import path from 'node:path';
+import fs from 'node:fs';
 import { visualizer } from "rollup-plugin-visualizer";
 import { PluginOption, UserConfig, defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 // import tsconfigPaths from 'vite-tsconfig-paths';
 import { licenseBanner } from '../scripts/build/utils';
 import { parseTxDevEnv } from '../shared/txDevEnv';
-process.loadEnvFile('../.env');
+if (fs.existsSync('../.env')) process.loadEnvFile('../.env');
 
-//Check if TXDEV_VITE_URL is set
 const txDevEnv = parseTxDevEnv();
-if (!txDevEnv.VITE_URL) {
-    console.error('Missing TXDEV_VITE_URL env variable.');
-    process.exit(1);
-}
 
 
 const baseConfig = {

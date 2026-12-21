@@ -3,10 +3,11 @@ import cleanPlayerName from '@shared/cleanPlayerName';
 import { GenericApiErrorResp } from '@shared/genericApiTypes';
 import { DatabaseActionBanType, DatabaseActionType, DatabaseWhitelistApprovalsType } from '@modules/Database/databaseTypes';
 import { anyUndefined, now } from '@lib/misc';
-import { filterPlayerHwids, parsePlayerIds, summarizeIdsArray } from '@lib/player/idUtils';
+import { filterPlayerHwids, isTokenOnlyJoinEligible, parsePlayerIds, summarizeIdsArray } from '@lib/player/idUtils';
 import type { PlayerIdsObjectType } from "@shared/otherTypes";
 import { escapeHtmlContent, sanitizeSimpleHtml } from '@lib/htmlRenderSafety';
 import playerResolver from '@lib/player/playerResolver';
+import { setServerLauncher } from '@lib/launcher';
 import { Unit } from 'humanize-duration';
 import consoleFactory from '@lib/console';
 import { TimeCounter } from '@modules/Metrics/statsUtils';
@@ -85,14 +86,17 @@ export default async function PlayerCheckJoin(ctx: InitializedCtx) {
         return sendTypedResp({ error: 'Invalid request.' });
     }
     const { playerName, playerIds, playerHwids } = ctx.request.body;
+    setServerLauncher(ctx.request.body.launcher);
 
     //Validating body data
     if (typeof playerName !== 'string') return sendTypedResp({ error: 'playerName should be an string.' });
     if (!Array.isArray(playerIds)) return sendTypedResp({ error: 'playerIds should be an array.' });
     const { validIdsArray, validIdsObject } = parsePlayerIds(playerIds);
-    if (validIdsArray.length < 1) return sendTypedResp({ error: 'Identifiers array must contain at least 1 valid identifier.' });
     if (!Array.isArray(playerHwids)) return sendTypedResp({ error: 'playerHwids should be an array.' });
     const { validHwidsArray } = filterPlayerHwids(playerHwids);
+    if (validIdsArray.length < 1 && !isTokenOnlyJoinEligible(txConfig.whitelist.mode, validIdsArray, validHwidsArray)) {
+        return sendTypedResp({ allow: false, reason: 'A valid player identifier is required. VMP token-only connections require two distinct hardware tokens and disabled allowlisting.' });
+    }
 
 
     try {
@@ -262,7 +266,7 @@ async function checkAdminOnlyMode(
     };
 
     //Check if fivem/discord ids are available
-    if (!validIdsObject.fivem && !validIdsObject.discord) {
+    if (!validIdsObject.fivem && !validIdsObject.vmp && !validIdsObject.discord) {
         return {
             allow: false,
             reason: rejectMessageTemplate(

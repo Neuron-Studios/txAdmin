@@ -8,6 +8,7 @@ import CfxProvider from './providers/CitizenFX.js';
 import { createHash } from 'node:crypto';
 import consoleFactory from '@lib/console.js';
 import fatalError from '@lib/fatalError.js';
+import { getLauncher } from '@lib/launcher.js';
 import { chalkInversePad } from '@lib/misc.js';
 const console = consoleFactory(modulename);
 
@@ -23,9 +24,9 @@ const migrateProviderIdentifiers = (providerName, providerData) => {
         // data may be empty, or nameid may be invalid
         try {
             const res = /\/user\/(\d{1,8})/.exec(providerData.data.nameid);
-            providerData.identifier = `fivem:${res[1]}`;
+            providerData.identifier = `${getLauncher()}:${res[1]}`;
         } catch (error) {
-            providerData.identifier = 'fivem:00000000';
+            providerData.identifier = `${getLauncher()}:00000000`;
         }
     } else if (providerName === 'discord') {
         providerData.identifier = `discord:${providerData.id}`;
@@ -118,7 +119,7 @@ export default class AdminStore {
                 const { username, fivemId, password } = txHostConfig.defaults.account;
                 this.createAdminsFile(
                     username,
-                    fivemId ? `fivem:${fivemId}` : undefined,
+                    fivemId ? `${getLauncher()}:${fivemId}` : undefined,
                     undefined,
                     password,
                     password ? false : undefined,

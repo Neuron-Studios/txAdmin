@@ -70,9 +70,11 @@ local function HTTPHeartBeat()
     end, 'POST', httpHbPayload, { ['Content-Type'] = 'application/json' })
 end
 
-local fd3HbPayload = json.encode({ type = 'txAdminHeartBeat' })
 local function FD3HeartBeat()
-    PrintStructuredTrace(fd3HbPayload)
+    PrintStructuredTrace(json.encode({
+        type = 'txAdminHeartBeat',
+        launcher = GetConvar('sv_launcher', 'fivem')
+    }))
 end
 
 -- HTTP request handler
@@ -315,19 +317,21 @@ TX_EVENT_HANDLERS.playerBanned = function(eventData)
     for _, playerID in pairs(GetPlayers()) do
         local identifiers = GetPlayerIdentifiers(playerID)
         if identifiers ~= nil then
-            local found = false
+            local found = tonumber(playerID) == tonumber(eventData.targetNetId)
             for _, searchIdentifier in pairs(eventData.targetIds) do
                 if found then break end
 
                 for _, playerIdentifier in pairs(identifiers) do
                     if searchIdentifier == playerIdentifier then
-                        txPrint("[handleBanEvent] Kicking #"..playerID..": "..eventData.reason)
-                        kickCount = kickCount + 1
-                        DropPlayer(playerID, '[txAdmin] ' .. eventData.kickMessage)
                         found = true
                         break
                     end
                 end
+            end
+            if found then
+                txPrint("[handleBanEvent] Kicking #"..playerID..": "..eventData.reason)
+                kickCount = kickCount + 1
+                DropPlayer(playerID, '[txAdmin] ' .. eventData.kickMessage)
             end
         end
     end
@@ -414,9 +418,13 @@ local function handleConnections(name, setKickReason, d)
             txAdminToken = TX_LUACOMTOKEN,
             playerIds = GetPlayerIdentifiers(player),
             playerHwids = GetPlayerTokens(player),
+            launcher = GetConvar('sv_launcher', 'fivem'),
             playerName = name
         }
-        if #exData.playerIds <= 1 then
+        local tokenOnlyCompat = GetConvar('sv_launcher', 'fivem') == 'vmp'
+            and #exData.playerIds <= 1
+            and #exData.playerHwids >= 2
+        if #exData.playerIds <= 1 and not tokenOnlyCompat then
             d.done("\n[txAdmin] This server has bans or whitelisting enabled, which requires every player to have at least one identifier, but you have none.\nIf you own this server, make sure sv_lan is disabled in your server.cfg.")
             return
         end

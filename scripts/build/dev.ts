@@ -26,7 +26,7 @@ if (!txDevEnv.FXSERVER_PATH || !txDevEnv.VITE_URL) {
 }
 
 //Setup
-const { txVersion, preReleaseExpiration } = getPublishVersion(true);
+const { txVersion, preReleaseExpiration } = getPublishVersion();
 let fxsPaths: ReturnType<typeof getFxsPaths>;
 try {
     fxsPaths = getFxsPaths(txDevEnv.FXSERVER_PATH!);
