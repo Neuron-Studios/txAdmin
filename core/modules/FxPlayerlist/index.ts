@@ -3,7 +3,7 @@ import { cloneDeep } from 'lodash-es';
 import { ServerPlayer } from '@lib/player/playerClasses.js';
 import { DatabaseActionWarnType, DatabasePlayerType } from '@modules/Database/databaseTypes';
 import consoleFactory from '@lib/console';
-import { PlayerDroppedEventType, PlayerJoiningEventType } from '@shared/socketioTypes';
+import { PlayerDroppedEventType, PlayerJoiningEventType, PlayerNameUpdatedEventType } from '@shared/socketioTypes';
 import { SYM_SYSTEM_AUTHOR } from '@lib/symbols';
 const console = consoleFactory(modulename);
 
@@ -15,6 +15,13 @@ export type PlayerDropEvent = {
     reason: string, //need to check if this is always a string
     resource?: string,
     category?: number,
+}
+
+export type PlayerNameUpdatedEvent = {
+    type: 'txAdminPlayerlistEvent',
+    event: 'playerNameUpdated',
+    id: number,
+    name: string,
 }
 
 
@@ -254,6 +261,27 @@ export default class FxPlayerlist {
                 });
             } catch (error) {
                 console.verbose.warn(`playerDropped event error: ${(error as Error).message}`);
+            }
+        } else if (payload.event === 'playerNameUpdated') {
+            try {
+                if (typeof payload.id !== 'number' || typeof payload.name !== 'string') {
+                    throw new Error(`invalid player name update`);
+                }
+                const player = this.#playerlist[payload.id];
+                if (!(player instanceof ServerPlayer) || !player.isConnected) {
+                    throw new Error(`player id not found`);
+                }
+                if (!player.updateDisplayName(payload.name)) return;
+                txCore.webServer.webSocket.buffer<PlayerNameUpdatedEventType>('playerlist', {
+                    mutex,
+                    type: 'playerNameUpdated',
+                    netid: player.netid,
+                    displayName: player.displayName,
+                    pureName: player.pureName,
+                    license: player.license,
+                });
+            } catch (error) {
+                console.verbose.warn(`playerNameUpdated event error: ${(error as Error).message}`);
             }
         } else {
             console.warn(`Invalid event: ${payload?.event}`);

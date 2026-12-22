@@ -21,6 +21,38 @@ local tonumber = tonumber
 local tostring = tostring
 local pairs = pairs
 
+local function getDisplayName(serverID)
+    return TxGetFrameworkAccountName(serverID) or GetPlayerName(serverID) or 'unknown'
+end
+
+local function notifyNameChanged(serverID, name)
+    PrintStructuredTrace(json.encode({
+        type = 'txAdminPlayerlistEvent',
+        event = 'playerNameUpdated',
+        id = tonumber(serverID),
+        name = name,
+    }))
+
+    for adminID, _ in pairs(TX_ADMINS) do
+        TriggerClientEvent('txcl:plist:updatePlayer', adminID, tonumber(serverID), name)
+    end
+end
+
+local function updatePlayerListName(serverID, forceNotify)
+    local displayName = TxGetFrameworkAccountName(serverID)
+    local playerData = TX_PLAYERLIST[tostring(serverID)] or TX_PLAYERLIST[serverID]
+    if not displayName or type(playerData) ~= 'table' then return end
+
+    displayName = sub(displayName, 1, 75)
+    local changed = playerData.name ~= displayName
+    if changed then
+        playerData.name = displayName
+    end
+    if changed or forceNotify then
+        notifyNameChanged(serverID, displayName)
+    end
+end
+
 
 -- Variables & Consts
 -- https://www.desmos.com/calculator/dx9f5ko2ge
@@ -71,13 +103,14 @@ local function refreshPlayerList()
         -- Updating TX_PLAYERLIST
         if type(TX_PLAYERLIST[serverID]) ~= 'table' then
             TX_PLAYERLIST[serverID] = {
-                name = sub(GetPlayerName(serverID) or "unknown", 1, 75),
+                name = sub(getDisplayName(serverID), 1, 75),
                 health = health,
                 vType = vType,
                 xCoord = xCoord,
                 yCoord = yCoord,
             }
         else
+            updatePlayerListName(serverID)
             TX_PLAYERLIST[serverID].health = health
             TX_PLAYERLIST[serverID].vType = vType
             TX_PLAYERLIST[serverID].xCoord = xCoord
@@ -150,7 +183,7 @@ AddEventHandler('playerJoining', function(srcString, _oldID)
     end
 
     local playerData = {
-        name = sub(playerDetectedName or "unknown", 1, 128),
+        name = sub(getDisplayName(source), 1, 128),
         ids = GetPlayerIdentifiers(source),
         hwids = GetPlayerTokens(source),
     }

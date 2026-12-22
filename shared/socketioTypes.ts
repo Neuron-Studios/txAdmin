@@ -81,13 +81,18 @@ export type PlayerDroppedEventType = {
     reasonCategory?: string, //missing in case of server shutdown
 }
 
+export type PlayerNameUpdatedEventType = {
+    mutex: string,
+    type: 'playerNameUpdated',
+} & PlayerlistPlayerType
+
 export type PlayerJoiningEventType = {
     mutex: string,
     type: 'playerJoining',
 } & PlayerlistPlayerType;
 
 
-export type PlayerlistEventType = FullPlayerlistEventType | PlayerDroppedEventType | PlayerJoiningEventType;
+export type PlayerlistEventType = FullPlayerlistEventType | PlayerDroppedEventType | PlayerJoiningEventType | PlayerNameUpdatedEventType;
 
 
 /**

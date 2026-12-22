@@ -272,6 +272,20 @@ export class ServerPlayer extends BasePlayer {
         this.dbData = cloneDeep(srcData)
     }
 
+    /** Updates the name after a framework character has finished loading. */
+    updateDisplayName(name: string) {
+        if (typeof name !== 'string' || !name.trim()) return false;
+        const { displayName, pureName } = cleanPlayerName(name);
+        if (displayName === this.displayName && pureName === this.pureName) return false;
+
+        this.displayName = displayName;
+        this.pureName = pureName;
+        if (this.license && this.dbData) {
+            this.mutateDbData({ displayName, pureName });
+        }
+        return true;
+    }
+
     /**
      * Returns a clone of this.dbData.
      * If the data is not available, it means the player was disconnected and dbData wiped to save memory,

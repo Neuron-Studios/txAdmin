@@ -31,6 +31,10 @@ export const useProcessPlayerlistEvents = () => {
                 setServerMutex(event.mutex);
             } else if (event.type === 'playerJoining') {
                 setPlayerlist((oldList) => [...oldList, event]);
+            } else if (event.type === 'playerNameUpdated') {
+                setPlayerlist((oldList) => oldList.map((player) =>
+                    player.netid === event.netid ? event : player
+                ));
             } else if (event.type === 'playerDropped') {
                 setPlayerlist((oldList) => oldList.filter(p => p.netid !== event.netid));
                 if (event.reasonCategory) pushPlayerDropEvent(event.reasonCategory);
