@@ -1,0 +1,9 @@
+packages:
+  - core
+  - nui
+  - panel
+  - resource_ts
+  - shared
+allowBuilds:
+  '@swc/core': true
+  esbuild: true
