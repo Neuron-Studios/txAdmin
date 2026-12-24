@@ -172,11 +172,29 @@ async function handleSetVariables(ctx) {
     const admin = txCore.adminStore.getAdminByName(ctx.admin.name);
     if (!admin) return ctx.send({ type: 'danger', message: 'Admin not found.' });
     const addPrincipalLines = [];
+    const adminIdentifiers = [];
     Object.keys(admin.providers).forEach((providerName) => {
         if (admin.providers[providerName].identifier) {
-            addPrincipalLines.push(`add_principal identifier.${admin.providers[providerName].identifier} group.admin #${ctx.admin.name}`);
+            const identifier = admin.providers[providerName].identifier;
+            adminIdentifiers.push(identifier);
+            addPrincipalLines.push(`add_principal identifier.${identifier} group.admin #${ctx.admin.name}`);
         }
     });
+
+    // HWID tokens are only available from the connected player. Add them for
+    // the master admin as well so the generated group.admin access follows
+    // the hwidcompat identifier format.
+    const { idsFound } = txCore.fxPlayerlist.getAssociatedOnlineNetIds(adminIdentifiers);
+    const addedHwids = new Set();
+    idsFound.forEach(([, netid]) => {
+        const player = txCore.fxPlayerlist.getPlayerById(netid);
+        player?.hwidsOnline?.forEach((hwid) => {
+            if (addedHwids.has(hwid)) return;
+            addedHwids.add(hwid);
+            addPrincipalLines.push(`add_principal identifier.hwid:${hwid} group.admin #${ctx.admin.name}`);
+        });
+    });
+
     userVars.addPrincipalsMaster = (addPrincipalLines.length)
         ? addPrincipalLines.join('\n')
         : '# Deployer Note: this admin master has no identifiers to be automatically added.\n# add_principal identifier.discord:111111111111111111 group.admin #example';
