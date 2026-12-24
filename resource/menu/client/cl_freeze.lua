@@ -13,6 +13,22 @@ local function sendFreezeAlert(isFrozen)
   end
 end
 
+local playerFrozen = false
+CreateThread(function()
+  while true do
+    if playerFrozen then
+      local ped = PlayerPedId()
+      if IsPedInAnyVehicle(ped, false) then
+        TaskLeaveAnyVehicle(ped, 0, 16)
+      end
+      FreezeEntityPosition(ped, true)
+      DisableControlAction(0, 23, true) -- enter vehicle
+      DisableControlAction(0, 75, true) -- leave vehicle
+    end
+    Wait(0)
+  end
+end)
+
 RegisterSecureNuiCallback('togglePlayerFreeze', function(data, cb)
   local targetPlayerId = tonumber(data.id)
   if targetPlayerId == GetPlayerServerId(PlayerId()) then
@@ -32,6 +48,7 @@ RegisterNetEvent('txcl:setFrozen', function(isFrozen)
   debugPrint('Frozen: ' .. tostring(isFrozen))
   --NOTE: removed the check for vehicle, but could be done with 
   -- IsPedInAnyVehicle for vehicles and IsPedOnMount for horses
+  playerFrozen = isFrozen
   local playerPed = PlayerPedId()
   TaskLeaveAnyVehicle(playerPed, 0, 16)
   FreezeEntityPosition(playerPed, isFrozen)

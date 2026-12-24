@@ -188,6 +188,7 @@ export default class ServerLogger extends LoggerBase {
         //Process event types
         //TODO: normalize/padronize actions
         let eventMessage; //to be sent to the UI + saved to the log
+        let killerObject = false;
         if (eventData.type === 'playerJoining') {
             const idsString = summarizeIdsArray(eventData?.data?.ids);
             eventMessage = `joined with identifiers ${idsString}`;
@@ -212,6 +213,10 @@ export default class ServerLogger extends LoggerBase {
                 const killer = txCore.fxPlayerlist.getPlayerById(eventData.data.killer);
                 if (killer) {
                     eventMessage = `died from ${cause} by ${killer.displayName}`;
+                    killerObject = {
+                        id: `${mutex}#${killer.netid}`,
+                        name: killer.displayName,
+                    };
                 } else {
                     eventMessage = `died from ${cause} by unknown killer`;
                 }
@@ -267,6 +272,7 @@ export default class ServerLogger extends LoggerBase {
                 type: eventData.type,
                 src: srcObject,
                 msg: eventMessage,
+                ...(killerObject ? { killer: killerObject } : {}),
             },
             eventString: `[${localeTime}] ${srcString}: ${eventMessage}`,
         };

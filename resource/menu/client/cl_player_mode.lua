@@ -164,6 +164,11 @@ local function toggleFreecam(enabled)
 
         Citizen.CreateThread(function()
             while IsFreecamActive() do
+                DisableControlAction(0, 24, true) -- attack
+                DisableControlAction(0, 25, true) -- aim
+                DisableControlAction(0, 68, true) -- vehicle attack
+                DisableControlAction(0, 69, true) -- vehicle attack 2
+                FreezeEntityPosition(ped, true)
                 setLocallyInvisibleFunc(ped, true)
                 if freecamVeh > 0 then
                     if DoesEntityExist(freecamVeh) then

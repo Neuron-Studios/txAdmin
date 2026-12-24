@@ -201,9 +201,11 @@ export const startReadyWatcher = async (cb: () => void) => {
         ...bannerUrls.map(chalkInversePad),
         ...adminPinLines,
     ];
-    console.multiline(boxen(boxLines.join('\n'), boxOptions), chalk.bgGreen);
-    if (!txDevEnv.ENABLED && !txHostConfig.netInterface && 'value' in msgRes && msgRes.value) {
-        console.multiline(msgRes.value, chalk.bgBlue);
+    if (!process.env.BANNER_SKIP) {
+        console.multiline(boxen(boxLines.join('\n'), boxOptions), chalk.bgGreen);
+        if (!txDevEnv.ENABLED && !txHostConfig.netInterface && 'value' in msgRes && msgRes.value) {
+            console.multiline(msgRes.value, chalk.bgBlue);
+        }
     }
 
     //Opening page

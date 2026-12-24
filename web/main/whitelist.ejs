@@ -153,6 +153,23 @@
     </div>
 </div>
 
+<div class="row justify-content-md-center mt-3">
+    <div class="col-md-12 mw-col8">
+        <div class="card card-accent-primary">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span style="font-size: large">All Whitelisted Players: <span id="all-wl-counter"></span></span>
+                <input class="form-control form-control-sm" style="max-width: 20rem" id="all-wl-search" placeholder="Search player, license, approver">
+            </div>
+            <div class="table-responsive">
+                <table class="table table-striped table-sm mb-0">
+                    <thead><tr><th>Player</th><th>Approved By</th><th>Approval Date</th><th class="text-right">Actions</th></tr></thead>
+                    <tbody id="all-wl-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
 
 
 <!-- Template for Whitelists Requests entry lines -->
@@ -257,6 +274,40 @@
             }
         }
     });
+
+    const allWhitelistBody = document.getElementById('all-wl-body');
+    const allWhitelistCounter = document.getElementById('all-wl-counter');
+    const allWhitelistSearch = document.getElementById('all-wl-search');
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[char]));
+    const loadAllWhitelist = () => {
+        const search = encodeURIComponent(allWhitelistSearch.value.trim());
+        txAdminAPI({
+            type: 'GET',
+            url: `/whitelist/all${search ? `?searchString=${search}` : ''}`,
+            success: (players) => {
+                allWhitelistBody.innerHTML = '';
+                allWhitelistCounter.textContent = players.length;
+                players.forEach((player) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td>${escapeHtml(player.player)}<br><small>${escapeHtml(player.license)}</small></td>`
+                        + `<td>${escapeHtml(player.approvedBy)}</td>`
+                        + `<td>${new Date(player.tsApproved * 1000).toLocaleString()}</td>`
+                        + `<td class="text-right"><button class="btn btn-sm btn-outline-danger">Remove</button></td>`;
+                    row.querySelector('button').addEventListener('click', () => {
+                        txAdminAPI({
+                            type: 'POST', url: `/player/whitelist?license=${encodeURIComponent(player.license)}`,
+                            data: { status: false }, success: loadAllWhitelist,
+                        });
+                    });
+                    allWhitelistBody.appendChild(row);
+                });
+            },
+        });
+    };
+    allWhitelistSearch.addEventListener('change', loadAllWhitelist);
+    loadAllWhitelist();
 
     //Clear search
     function clearSearch(){

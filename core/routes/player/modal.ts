@@ -77,7 +77,9 @@ export default async function PlayerModal(ctx: AuthedCtx) {
         playerData.tsJoined = playerDbData.tsJoined;
         playerData.playTime = playerDbData.playTime;
         playerData.tsWhitelisted = playerDbData.tsWhitelisted ? playerDbData.tsWhitelisted : undefined;
+        playerData.whitelistApprovedBy = playerDbData.whitelistApprovedBy;
         playerData.tsLastConnection = playerDbData.tsLastConnection;
+        playerData.displayNames = playerDbData.displayNames ?? [{ name: playerDbData.displayName, ts: playerDbData.tsJoined }];
 
         if (playerDbData.notes?.lastAdmin && playerDbData.notes?.tsLastEdit) {
             playerData.notes = playerDbData.notes.text;

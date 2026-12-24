@@ -27,8 +27,9 @@ const scheduleWarnings = [30, 15, 10, 5, 4, 3, 2, 1];
  * When time matches, it will be dist: 0, distMins: 0, and nextTs likely in the 
  * past due to seconds and milliseconds being 0.
  */
-const getNextScheduled = (parsedSchedule: ParsedTime[]): RestartInfo => {
+const getNextScheduled = (schedule: string[]): RestartInfo => {
     const thisMinuteTs = new Date().setSeconds(0, 0);
+    const parsedSchedule = parseSchedule(schedule).valid;
     const processed = parsedSchedule.map((t) => {
         const nextDate = new Date();
         let minuteFloorTs = nextDate.setHours(t.hours, t.minutes, 0, 0);
@@ -40,7 +41,17 @@ const getNextScheduled = (parsedSchedule: ParsedTime[]): RestartInfo => {
             minuteFloorTs,
         };
     });
-    return processed.sort((a, b) => a.minuteFloorTs - b.minuteFloorTs)[0];
+    const special = schedule
+        .filter((value) => /^(weekly|biweekly|monthly|every \d+ hours?)$/.test(value))
+        .map((value) => {
+            const nextDate = new Date(thisMinuteTs);
+            if (value === 'weekly') nextDate.setDate(nextDate.getDate() + 7);
+            else if (value === 'biweekly') nextDate.setDate(nextDate.getDate() + 14);
+            else if (value === 'monthly') nextDate.setMonth(nextDate.getMonth() + 1);
+            else nextDate.setTime(thisMinuteTs + parseInt(value.match(/\d+/)![0]) * 60 * 60 * 1000);
+            return { string: value, minuteFloorTs: nextDate.getTime() };
+        });
+    return [...processed, ...special].sort((a, b) => a.minuteFloorTs - b.minuteFloorTs)[0];
 };
 
 
@@ -207,8 +218,7 @@ export default class FxScheduler {
 
         //Check validity
         if (Array.isArray(txConfig.restarter.schedule) && txConfig.restarter.schedule.length) {
-            const { valid } = parseSchedule(txConfig.restarter.schedule);
-            const nextSettingRestart = getNextScheduled(valid);
+            const nextSettingRestart = getNextScheduled(txConfig.restarter.schedule);
             if (nextSettingRestart.minuteFloorTs < scheduledMinuteFloorTs) {
                 throw new Error(`You already have one restart scheduled for ${nextSettingRestart.string}, which is before the time you specified.`);
             }
@@ -237,8 +247,7 @@ export default class FxScheduler {
         if (this.nextTempSchedule) {
             nextRestart = this.nextTempSchedule;
         } else if (Array.isArray(txConfig.restarter.schedule) && txConfig.restarter.schedule.length) {
-            const { valid } = parseSchedule(txConfig.restarter.schedule);
-            nextRestart = getNextScheduled(valid);
+            nextRestart = getNextScheduled(txConfig.restarter.schedule);
         } else {
             //nothing scheduled
             this.calculatedNextRestartMinuteFloorTs = false;

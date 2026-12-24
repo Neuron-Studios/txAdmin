@@ -216,7 +216,18 @@ export default class FxPlayerlist {
         if (payload.event === 'playerJoining') {
             try {
                 if (typeof payload.id !== 'number') throw new Error(`invalid player id`);
-                if (this.#playerlist[payload.id] !== undefined) throw new Error(`duplicated player id`);
+                const previousPlayer = this.#playerlist[payload.id];
+                if (previousPlayer) {
+                    // FXServer may reuse a net ID within one session. Retire
+                    // the stale object before associating the ID with the new
+                    // connection instead of dropping the join event.
+                    previousPlayer.disconnect();
+                    if (previousPlayer.license) {
+                        this.licenseCache.push([`${mutex}#${previousPlayer.netid}`, previousPlayer.license]);
+                        this.licenseCache = this.licenseCache.slice(-this.licenseCacheLimit);
+                    }
+                    console.verbose.warn(`Reused player id ${payload.id}; replaced the previous player entry.`);
+                }
                 const svPlayer = new ServerPlayer(payload.id, payload.player, this);
                 this.#playerlist[payload.id] = svPlayer;
                 this.joinLeaveLog.push([currTs, true]);

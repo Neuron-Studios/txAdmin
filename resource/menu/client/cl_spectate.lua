@@ -270,8 +270,8 @@ RegisterNetEvent('txcl:spectate:start', function(targetServerId, targetCoords)
     end
 
     if isInTransitionState then
-        stopSpectating()
-        error('Spectate request received while in transition state')
+        debugPrint('Ignoring spectate request received while in transition state')
+        return
     end
 
     -- check if self-spectate

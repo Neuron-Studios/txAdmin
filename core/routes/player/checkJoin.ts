@@ -451,7 +451,7 @@ async function checkApprovedLicense(
     if (approvals.length) {
         //update or register player
         if (typeof player !== 'undefined' && player.license) {
-            player.setWhitelist(true);
+            player.setWhitelist(true, approvals[0].approvedBy);
         } else {
             txCore.database.players.register({
                 license: validIdsObject.license,

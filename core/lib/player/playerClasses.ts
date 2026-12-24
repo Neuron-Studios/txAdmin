@@ -100,10 +100,11 @@ export class BasePlayer {
      * Saves the whitelist status for this player
      * NOTE: Techinically, we should be checking this.isRegistered, but not available in BasePlayer
      */
-    setWhitelist(enabled: boolean) {
+    setWhitelist(enabled: boolean, approvedBy?: string) {
         if (!this.license) throw new Error(`cannot set whitelist status for a player that has no license`);
         this.mutateDbData({
             tsWhitelisted: enabled ? now() : undefined,
+            whitelistApprovedBy: enabled ? approvedBy : undefined,
         });
 
         //Remove entries from whitelistApprovals & whitelistRequests
@@ -213,6 +214,7 @@ export class ServerPlayer extends BasePlayer {
                 this.mutateDbData({
                     displayName: this.displayName,
                     pureName: this.pureName,
+                    displayNames: this.#appendDisplayName(dbPlayer.displayNames, this.displayName, this.tsConnected),
                     tsLastConnection: this.tsConnected,
                     ids: union(dbPlayer.ids, this.idsOnline),
                     hwids: union(dbPlayer.hwids, this.hwidsOnline),
@@ -228,6 +230,7 @@ export class ServerPlayer extends BasePlayer {
                     playTime: 0,
                     tsLastConnection: this.tsConnected,
                     tsJoined: this.tsConnected,
+                    displayNames: [{ name: this.displayName, ts: this.tsConnected }],
                 };
                 txCore.database.players.register(toRegister);
                 this.dbData = toRegister;
@@ -281,9 +284,19 @@ export class ServerPlayer extends BasePlayer {
         this.displayName = displayName;
         this.pureName = pureName;
         if (this.license && this.dbData) {
-            this.mutateDbData({ displayName, pureName });
+            this.mutateDbData({
+                displayName,
+                pureName,
+                displayNames: this.#appendDisplayName(this.dbData.displayNames, displayName, now()),
+            });
         }
         return true;
+    }
+
+    #appendDisplayName(history: DatabasePlayerType['displayNames'], name: string, ts: number) {
+        const names = Array.isArray(history) ? history : [];
+        if (names.some((entry) => entry.name === name)) return names;
+        return [...names, { name, ts }].slice(-100);
     }
 
     /**

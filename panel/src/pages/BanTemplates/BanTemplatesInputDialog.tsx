@@ -116,6 +116,7 @@ export default function BanTemplatesInputDialog({
                             </Label>
                             <AutosizeTextarea
                                 id="banTemplateReason"
+                                name="reason"
                                 placeholder="The reason for the ban, rule violated, etc."
                                 className="col-span-full sm:col-span-5"
                                 defaultValue={initialReason}
@@ -159,6 +160,7 @@ export default function BanTemplatesInputDialog({
                                 <div className="flex flex-row gap-2">
                                     <Input
                                         id="durationMultiplier"
+                                        name="durationMultiplier"
                                         type="number"
                                         placeholder="123"
                                         defaultValue={initialCustomValue}

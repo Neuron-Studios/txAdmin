@@ -4,13 +4,17 @@ import { SYM_FIXER_DEFAULT } from "@lib/symbols";
 import { parseSchedule, regexHoursMinutes } from "@lib/misc";
 
 export const polishScheduleTimesArray = (input: string[]) => {
-    return parseSchedule(input).valid.map((v) => v.string);
+    const special = input
+        .filter((value) => typeof value === 'string')
+        .map((value) => value.trim().toLowerCase())
+        .filter((value) => /^(weekly|biweekly|monthly|every \d+ hours?)$/.test(value));
+    return [...parseSchedule(input).valid.map((v) => v.string), ...new Set(special)];
 };
 
 const schedule = typeDefinedConfig({
     name: 'Restart Schedule',
     default: [],
-    validator: z.string().regex(regexHoursMinutes).array().transform(polishScheduleTimesArray),
+    validator: z.string().refine((value) => regexHoursMinutes.test(value) || /^(weekly|biweekly|monthly|every \d+ hours?)$/.test(value)).array().transform(polishScheduleTimesArray),
     fixer: (input: any) => {
         if(!Array.isArray(input)) return [];
         return polishScheduleTimesArray(input);

@@ -44,6 +44,13 @@ export default async function DeployerActions(ctx) {
         return await handleSaveConfig(ctx);
     } else if (action == 'cancel') {
         return await handleCancel(ctx);
+    } else if (action == 'backToInput') {
+        try {
+            txManager.deployer.backToInput();
+            return ctx.send({ success: true });
+        } catch (error) {
+            return ctx.send({ type: 'danger', message: error.message });
+        }
     } else {
         return ctx.send({
             type: 'danger',

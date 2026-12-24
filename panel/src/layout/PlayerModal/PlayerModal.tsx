@@ -181,6 +181,7 @@ export default function PlayerModal() {
                                 />}
                                 {selectedTab === 'History' && <PlayerHistoryTab
                                     actionHistory={modalData.player.actionHistory}
+                                    displayNames={modalData.player.displayNames}
                                     serverTime={modalData.serverTime}
                                     refreshModalData={refreshModalData}
                                 />}

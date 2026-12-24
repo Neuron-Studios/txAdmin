@@ -101,6 +101,12 @@ function RestartScheduleBox({ restartTimes, setRestartTimes, disabled }: Restart
                                 >
                                     4x<span className={presetSpanClasses}>/day</span>
                                 </a>
+                                {', '}
+                                <a onClick={() => applyPreset(['weekly'])} className="cursor-pointer text-sm text-primary hover:underline">weekly</a>
+                                {', '}
+                                <a onClick={() => applyPreset(['biweekly'])} className="cursor-pointer text-sm text-primary hover:underline">bi-weekly</a>
+                                {', '}
+                                <a onClick={() => applyPreset(['monthly'])} className="cursor-pointer text-sm text-primary hover:underline">monthly</a>
                             </p>
                         </div>
                     )}
@@ -385,7 +391,7 @@ export default function ConfigCardFxserver({ cardCtx, pageCtx }: SettingsCardPro
                 />
                 <TimeZoneWarning />
                 <SettingItemDesc>
-                    At which times of day to restart the server. <br />
+                    At which times of day to restart the server, or use <InlineCode>weekly</InlineCode>, <InlineCode>biweekly</InlineCode>, <InlineCode>monthly</InlineCode>, or <InlineCode>every 168 hours</InlineCode>. <br />
                     <strong>Note:</strong> Make sure your schedule matches your server time and not your local time.
                 </SettingItemDesc>
             </SettingItem>

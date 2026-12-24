@@ -126,6 +126,16 @@ export class Deployer {
         } catch (error) { }
     }
 
+    /** Return to recipe variables after a failed run so the deploy can be corrected and retried. */
+    backToInput() {
+        if (!this.deployFailed || this.step !== 'run') {
+            throw new Error('The deployer can only go back after a failed recipe run.');
+        }
+        this.deployFailed = false;
+        this.progress = 0;
+        this.step = 'input';
+    }
+
     /**
      * (Private) Run the tasks in a sequential way.
      */

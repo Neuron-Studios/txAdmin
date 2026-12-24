@@ -8,6 +8,8 @@ export type DatabasePlayerType = {
     tsLastConnection: number;
     tsJoined: number;
     tsWhitelisted?: number;
+    whitelistApprovedBy?: string;
+    displayNames?: { name: string; ts: number }[];
     notes?: {
         text: string;
         lastAdmin: string | null;

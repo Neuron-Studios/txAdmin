@@ -59,18 +59,13 @@ function HistoryItem({ action, serverTime, modalOpener }: HistoryItemProps) {
 
 type PlayerHistoryTabProps = {
     actionHistory: PlayerHistoryItem[],
+    displayNames?: { name: string; ts: number }[],
     serverTime: number,
     refreshModalData: () => void,
 }
 
-export default function PlayerHistoryTab({ actionHistory, serverTime, refreshModalData }: PlayerHistoryTabProps) {
+export default function PlayerHistoryTab({ actionHistory, displayNames, serverTime, refreshModalData }: PlayerHistoryTabProps) {
     const openActionModal = useOpenActionModal();
-
-    if (!actionHistory.length) {
-        return <ModalTabMessage>
-            No bans/warns found.
-        </ModalTabMessage>;
-    }
 
     const doOpenActionModal = (actionId: string) => {
         openActionModal(actionId);
@@ -79,6 +74,15 @@ export default function PlayerHistoryTab({ actionHistory, serverTime, refreshMod
     const reversedActionHistory = [...actionHistory].reverse();
     return (
         <ModalTabInner className="flex flex-col gap-1">
+            {displayNames && displayNames.length > 0 && (
+                <div className="mb-2 rounded-sm bg-muted/30 p-2">
+                    <strong className="text-sm text-muted-foreground">Display names used</strong>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                        {displayNames.map((entry) => <span key={`${entry.name}-${entry.ts}`} className="rounded bg-muted px-2 py-0.5 text-xs" title={tsToLocaleDateTimeString(entry.ts, 'long', 'short')}>{entry.name}</span>)}
+                    </div>
+                </div>
+            )}
+            {!actionHistory.length && <ModalTabMessage>No bans/warns found.</ModalTabMessage>}
             {reversedActionHistory.map((action) => (
                 <HistoryItem
                     key={action.id}

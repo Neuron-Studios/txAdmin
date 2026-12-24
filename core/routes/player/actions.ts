@@ -259,7 +259,7 @@ async function handleSetWhitelist(ctx: AuthedCtx, player: PlayerClass): Promise<
     }
 
     try {
-        player.setWhitelist(status);
+        player.setWhitelist(status, ctx.admin.name);
         if (status) {
             ctx.admin.logAction(`Added ${player.license} to the whitelist.`);
         } else {

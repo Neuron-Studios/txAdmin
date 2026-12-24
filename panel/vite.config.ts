@@ -18,8 +18,9 @@ const baseConfig = {
         minify: true,
         sourcemap: undefined, // placeholder
 
-        // generate manifest.json in outDir
-        manifest: true,
+        // Keep the manifest at the web root so `/manifest.json` is served by
+        // txAdmin (Vite otherwise places it under `.vite/manifest.json`).
+        manifest: 'manifest.json',
         rollupOptions: {
             input: undefined, //placeholder
 

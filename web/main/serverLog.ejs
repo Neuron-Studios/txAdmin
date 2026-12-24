@@ -485,8 +485,20 @@
                 lineElement.appendChild(sourceNode);
 
                 //Message
-                const msgNode = document.createTextNode(event.msg);
-                lineElement.appendChild(msgNode);
+                if (event.killer && event.type === 'DeathNotice') {
+                    const killerText = `${event.msg.replace(` by ${event.killer.name}`, '')} by `;
+                    lineElement.appendChild(document.createTextNode(killerText));
+                    const killerNode = document.createElement('strong');
+                    killerNode.classList.add('e-src', 'e-src-player');
+                    const [killerMutex, killerNetid] = event.killer.id.split('#', 2);
+                    killerNode.textContent = `[${killerNetid}] ${event.killer.name}`;
+                    killerNode.addEventListener('click', () => {
+                        showPlayerByMutexNetid(`${killerMutex}_${killerNetid}`);
+                    });
+                    lineElement.appendChild(killerNode);
+                } else {
+                    lineElement.appendChild(document.createTextNode(event.msg));
+                }
                 
                 //Appending & capping log
                 logContainer.appendChild(lineElement)

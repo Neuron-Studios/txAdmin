@@ -19,6 +19,8 @@ export default async function WhitelistList(ctx: AuthedCtx) {
         return await handleRequests(ctx);
     } else if (table === 'approvals') {
         return await handleApprovals(ctx);
+    } else if (table === 'all') {
+        return await handleAll(ctx);
     } else {
         return ctx.send({ error: 'unknown table' });
     }
@@ -79,6 +81,23 @@ async function handleRequests(ctx: AuthedCtx) {
         currPage,
         requests: paginated,
     });
+}
+
+async function handleAll(ctx: AuthedCtx) {
+    const players = txCore.database.players.findMany((player) => !!player.tsWhitelisted);
+    const searchString = typeof ctx.request.query?.searchString === 'string'
+        ? ctx.request.query.searchString.trim().toLowerCase()
+        : '';
+    const filtered = searchString
+        ? players.filter((player) => [player.displayName, player.license, player.whitelistApprovedBy]
+            .some((value) => value?.toLowerCase().includes(searchString)))
+        : players;
+    return ctx.send(filtered.map((player) => ({
+        license: player.license,
+        player: player.displayName,
+        approvedBy: player.whitelistApprovedBy ?? 'Unknown',
+        tsApproved: player.tsWhitelisted,
+    })));
 }
 
 

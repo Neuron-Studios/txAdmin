@@ -5,6 +5,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import stream from 'node:stream';
 import StreamZip from 'node-stream-zip';
+import execa from 'execa';
 import { cloneDeep, escapeRegExp } from 'lodash-es';
 import mysql from 'mysql2/promise';
 import got from '@lib/got';
@@ -164,6 +165,28 @@ const taskDownloadGithub = async (options, basePath, deployerCtx) => {
 
 
 /**
+ * Clones a Git repository into the deployment path.
+ */
+const validatorGitClone = (options) => {
+    return (
+        typeof options.src == 'string'
+        && options.src.length > 0
+        && isPathValid(options.dest, false)
+        && (typeof options.ref == 'string' || typeof options.ref === 'undefined')
+    );
+};
+const taskGitClone = async (options, basePath, deployerCtx) => {
+    if (!validatorGitClone(options)) throw new Error('invalid options');
+
+    const destPath = safePath(basePath, options.dest);
+    const args = ['clone', '--depth', '1'];
+    if (options.ref) args.push('--branch', options.ref);
+    args.push(options.src, destPath);
+    await execa('git', args, { stdio: 'pipe' });
+};
+
+
+/**
  * Removes a file or directory. The directory can have contents. If the path does not exist, silently does nothing.
  */
 const validatorRemovePath = (options) => {
@@ -231,10 +254,53 @@ const taskUnzip = async (options, basePath, deployerCtx) => {
     const destPath = safePath(basePath, options.dest);
     await fsp.mkdir(destPath, { recursive: true });
 
-    const zip = new StreamZip.async({ file: srcPath });
-    const count = await zip.extract(null, destPath);
+    // StreamZip.async.extract() awaits several filesystem operations for every
+    // entry. txAdmin's async callbacks can be delayed by tens of milliseconds,
+    // which makes large archives unnecessarily slow and can exceed the task
+    // timeout. Use the callback API to wait for the archive once, then extract
+    // each entry synchronously.
+    const count = await new Promise((resolve, reject) => {
+        let zip;
+        try {
+            zip = new StreamZip({ file: srcPath });
+        } catch (error) {
+            reject(error);
+            return;
+        }
+
+        const close = () => {
+            try {
+                zip.close();
+            } catch (error) {
+                // Preserve the extraction error if one already occurred.
+            }
+        };
+
+        zip.once('error', (error) => {
+            close();
+            reject(error);
+        });
+        zip.once('ready', () => {
+            try {
+                let extracted = 0;
+                for (const entry of Object.values(zip.entries())) {
+                    const entryPath = safePath(destPath, entry.name);
+                    if (entry.isDirectory) {
+                        fse.ensureDirSync(entryPath);
+                    } else {
+                        fse.outputFileSync(entryPath, zip.entryDataSync(entry));
+                    }
+                    extracted++;
+                }
+                close();
+                resolve(extracted);
+            } catch (error) {
+                close();
+                reject(error);
+            }
+        });
+    });
     console.log(`Extracted ${count} entries`);
-    await zip.close();
 };
 
 
@@ -494,6 +560,11 @@ export default {
         validate: validatorDownloadGithub,
         run: taskDownloadGithub,
         timeoutSeconds: 180,
+    },
+    git_clone: {
+        validate: validatorGitClone,
+        run: taskGitClone,
+        timeoutSeconds: 300,
     },
     remove_path: {
         validate: validatorRemovePath,

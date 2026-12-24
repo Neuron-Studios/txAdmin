@@ -279,6 +279,8 @@
                             <div class="row justify-content-center m-2">
                                 <button class="btn btn-outline-danger d-none" type="button" 
                                     onclick="cancelAction();" id="step3CancelButton">Cancel and Return to Setup</button>
+                                <button type="button" class="btn btn-warning d-none"
+                                    onclick="backToInput();" id="step3BackButton">Back to Inputs</button>
                                 <button type="button" class="btn btn-info d-none"
                                     onclick="window.location.reload();" id="step3NextButton">Next</button>
                             </div>
@@ -475,12 +477,27 @@
             });
         }
 
+        function backToInput(){
+            txAdminAPI({
+                type: 'POST',
+                url: '/deployer/recipe/backToInput',
+                timeout: REQ_TIMEOUT_MEDIUM,
+                success: function(data){
+                    if (checkApiLogoutRefresh(data)) return;
+                    if (data.success) window.location.reload(true);
+                    else $.notify({ message: data.message || 'Unable to return to recipe inputs.' }, { type: 'danger' });
+                },
+                error: function(){ $.notify({ message: 'Unable to return to recipe inputs.' }, { type: 'danger' }); },
+            });
+        }
+
         //============================================== Step3 action
         const step3elements = {
             log: document.getElementById('step3Log'),
             progress: document.getElementById('step3Progress'),
             error: document.getElementById('step3Error'),
             cancelButton: document.getElementById('step3CancelButton'),
+            backButton: document.getElementById('step3BackButton'),
             nextButton: document.getElementById('step3NextButton'),
         }
         const refreshStatus = async () => {
@@ -505,6 +522,7 @@
                         step3elements.progress.classList.remove('progress-bar-animated', 'progress-bar-striped');
                         step3elements.progress.classList.add('bg-danger');
                         step3elements.cancelButton.classList.remove('d-none');
+                        step3elements.backButton.classList.remove('d-none');
                         step3elements.progress.ariaValueNow = 100;
                         step3elements.progress.style.width = '100%';
                         step3elements.progress.innerText = 'FAILED';

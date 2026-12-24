@@ -33,10 +33,12 @@ export type PlayerModalPlayerData = {
     //only if registered
     tsJoined?: number;
     tsWhitelisted?: number;
+    whitelistApprovedBy?: string;
     playTime?: number;
     notesLog?: string;
     notes?: string;
     tsLastConnection?: number; //only show if offline
+    displayNames?: { name: string; ts: number }[];
 }
 
 export type PlayerModalSuccess = {

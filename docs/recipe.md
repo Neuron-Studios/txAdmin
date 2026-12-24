@@ -70,6 +70,7 @@ Every task can contain a `timeoutSeconds` option to increase it's defautl value.
 
 **Available Actions:**
 - [download_github](#download_github)
+- [git_clone](#git_clone)
 - [download_file](#download_file)
 - [unzip](#unzip)
 - [move_path](#move_path)
@@ -112,6 +113,18 @@ Downloads a file to a specific path.
 - action: download_file
   url: https://github.com/citizenfx/cfx-server-data/archive/master.zip
   path: ./tmp/cfx-server-data.zip
+```
+
+### `git_clone`
+Clones a Git repository into the server data folder. Git must be installed and available on `PATH`.
+- `src`: The repository URL.
+- `ref`: *(optional)* A branch or tag to clone.
+- `dest`: The destination directory.
+```yaml
+- action: git_clone
+  src: https://github.com/citizenfx/cfx-server-data.git
+  ref: master
+  dest: ./resources
 ```
 
 ### `unzip`
