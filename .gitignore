@@ -8,6 +8,7 @@ license_report/*
 *.ignore.*
 /start_*.bat
 monitor-*.zip
+monitor.zip
 bundle_size_report.html
 .github/.cienv
 scripts/**/*.local.*

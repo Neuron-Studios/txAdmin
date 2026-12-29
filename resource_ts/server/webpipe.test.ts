@@ -6,7 +6,7 @@ const nativeFetch = globalThis.fetch;
 const fetchMock = vi.fn<typeof fetch>();
 const emit = vi.fn();
 const emitLatent = vi.fn();
-const isAdmin = vi.fn();
+const getAdminIdentifiers = vi.fn<(src: string) => string | undefined>();
 const servers: Server[] = [];
 let handler: (...args: unknown[]) => Promise<void>;
 let admins: Set<number>;
@@ -22,9 +22,9 @@ beforeEach(() => {
         'txAdmin-luaComHost': 'localhost:40120',
         'txAdmin-luaComToken': 'trusted-token',
     };
-    isAdmin.mockImplementation((src: number) => {
-        vi.stubGlobal('source', 900);
-        return admins.has(src);
+    getAdminIdentifiers.mockImplementation((src) => {
+        vi.stubGlobal('source', null);
+        return admins.has(Number(src)) ? `license:${src}` : undefined;
     });
     fetchMock.mockResolvedValue(new Response('ok'));
     vi.stubGlobal('fetch', fetchMock);
@@ -37,9 +37,8 @@ beforeEach(() => {
     });
     vi.stubGlobal('GetCurrentResourceName', () => 'monitor');
     vi.stubGlobal('onNet', vi.fn((_name, callback) => { handler = callback; }));
-    vi.stubGlobal('exports', { monitor: { _internal_playerByNetId_isAdmin: isAdmin } });
+    vi.stubGlobal('exports', { monitor: { _internal_playerByNetId_getAdminIdentifiers: getAdminIdentifiers } });
     vi.stubGlobal('source', 42);
-    vi.stubGlobal('getPlayerIdentifiers', vi.fn((src: number) => [`license:${src}`]));
     vi.stubGlobal('TriggerClientEvent', emit);
     vi.stubGlobal('TriggerLatentClientEvent', emitLatent);
 });
@@ -69,8 +68,7 @@ suite('Fetch WebPipe', () => {
         convars['txAdmin-luaComToken'] = 'removed';
         await handler(1, 'GET', '/auth/self', { Accept: 'application/json' }, '');
         expect(onNet).toHaveBeenCalledOnce();
-        expect(isAdmin).toHaveBeenCalledWith(42);
-        expect(getPlayerIdentifiers).toHaveBeenCalledWith(42);
+        expect(getAdminIdentifiers).toHaveBeenCalledWith('42');
         expect(fetchMock).toHaveBeenCalledWith('http://localhost:40120/auth/self', expect.objectContaining({
             redirect: 'manual',
             headers: expect.any(Headers),
@@ -85,15 +83,12 @@ suite('Fetch WebPipe', () => {
         vi.stubGlobal('source', null);
         await import('./webpipe');
         await handler(1, 'GET', '/auth/self', {}, '');
-        expect(isAdmin).not.toHaveBeenCalled();
-        expect(getPlayerIdentifiers).not.toHaveBeenCalled();
+        expect(getAdminIdentifiers).not.toHaveBeenCalled();
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it('rejects a request if identifier lookup fails during disconnect', async () => {
-        vi.mocked(getPlayerIdentifiers).mockImplementation(() => {
-            throw new Error('player disconnected');
-        });
+    it('rejects a request if the admin has no identifiers', async () => {
+        getAdminIdentifiers.mockReturnValue('');
         await import('./webpipe');
         await handler(1, 'GET', '/auth/self', {}, '');
         expect(fetchMock).not.toHaveBeenCalled();
@@ -127,7 +122,7 @@ suite('Fetch WebPipe', () => {
             'If-None-Match': 'example-etag',
         };
         vi.stubGlobal('fetch', nativeFetch);
-        vi.stubGlobal('getPlayerIdentifiers', () => ['license:42', 'discord:42']);
+        getAdminIdentifiers.mockReturnValue('license:42,discord:42');
         await import('./webpipe');
         await handler(1, 'GET', '/auth/self', requestHeaders, '');
         const reply = emitLatent.mock.calls[0]!;
@@ -209,7 +204,7 @@ suite('Fetch WebPipe', () => {
     });
 
     it('rejects requests while the Lua export is unavailable', async () => {
-        isAdmin.mockImplementation(() => { throw new Error('Not registered'); });
+        getAdminIdentifiers.mockImplementation(() => { throw new Error('Not registered'); });
         await import('./webpipe');
         await handler(1, 'GET', '/', {}, '');
         expect(fetchMock).not.toHaveBeenCalled();

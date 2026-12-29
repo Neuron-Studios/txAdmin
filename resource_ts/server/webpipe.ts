@@ -38,15 +38,14 @@ onNet('txsv:webpipe:req', async (callbackId: unknown, method: unknown, path: unk
     };
     if (Buffer.byteLength(path) > 500) return sendResp(400, '{}', {});
 
-    // Check if admin
-    let isAdmin = false;
+    // Check live admin membership and look up identifiers using the captured player ID.
+    let identifiers: unknown;
     try {
-        // Lua replaces TX_ADMINS during reauthentication; query its current binding.
-        isAdmin = globalThis.exports[RESOURCE_NAME]!._internal_playerByNetId_isAdmin!(src) === true;
+        identifiers = globalThis.exports[RESOURCE_NAME]!._internal_playerByNetId_getAdminIdentifiers!(String(src));
     } catch {
-        // The Lua export may not yet be registered during resource startup.
+        // The Lua export may not be registered during startup, or the lookup may fail.
     }
-    if (!isAdmin) return sendResp(403, '{}', {});
+    if (typeof identifiers !== 'string' || !identifiers) return sendResp(403, '{}', {});
 
     // Set custom txAdmin headers
     let requestHeaders: Headers;
@@ -56,14 +55,7 @@ onNet('txsv:webpipe:req', async (callbackId: unknown, method: unknown, path: unk
         return sendResp(400, '{}', {});
     }
     requestHeaders.set('X-TxAdmin-Token', LUACOMTOKEN);
-    let identifiers: string[];
-    try {
-        identifiers = getPlayerIdentifiers(src);
-    } catch {
-        return sendResp(403, '{}', {});
-    }
-    if (!identifiers.length) return sendResp(403, '{}', {});
-    requestHeaders.set('X-TxAdmin-Identifiers', identifiers.join(','));
+    requestHeaders.set('X-TxAdmin-Identifiers', identifiers);
     requestHeaders.set('Accept-Encoding', 'identity'); //same machine, compressing would be wasted work
 
     //NOTE: Cookies are not forwarded in either direction.

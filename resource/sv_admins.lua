@@ -50,8 +50,9 @@ local function authorizeFrameworkDeveloper(src)
     debugPrint('^2Authenticated framework Developer ^5' .. adminTag .. '^2 with all txAdmin permissions')
 end
 
-exports('_internal_playerByNetId_isAdmin', function(src)
-    return not not TX_ADMINS[tostring(src)]
+exports('_internal_playerByNetId_getAdminIdentifiers', function(src)
+    if type(src) ~= 'string' or not TX_ADMINS[src] then return end
+    return table.concat(GetPlayerIdentifiers(src), ',')
 end)
 
 
