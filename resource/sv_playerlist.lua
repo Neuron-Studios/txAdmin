@@ -86,7 +86,7 @@ local function refreshPlayerList()
         local yCoord = nil
         if onesyncEnabled == true then
             local ped = GetPlayerPed(serverID)
-            if ped and DoesEntityExist(ped) then
+            if type(ped) == 'number' and ped > 0 and DoesEntityExist(ped) then
                 health = GetPedHealthPercent(ped)
                 local veh = GetVehiclePedIsIn(ped)
                 if veh ~= 0 and DoesEntityExist(veh) then

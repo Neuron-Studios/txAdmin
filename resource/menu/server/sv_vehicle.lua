@@ -55,6 +55,9 @@ RegisterNetEvent('txsv:req:vehicle:spawn:fivem', function(model, modelType)
 
   --resolve source ped
   local ped = GetPlayerPed(src)
+  if type(ped) ~= 'number' or ped <= 0 or not DoesEntityExist(ped) then
+    return
+  end
   local coords = GetEntityCoords(ped)
   local heading = GetEntityHeading(ped)
   local sourceBucket = GetPlayerRoutingBucket(src)
@@ -90,7 +93,9 @@ RegisterNetEvent('txsv:req:vehicle:spawn:fivem', function(model, modelType)
     end
   end
   SetEntityRoutingBucket(newVeh, sourceBucket)
-  SetEntityVelocity(newVeh, oldVehVelocity)
+  if oldVehVelocity then
+    SetEntityVelocity(newVeh, oldVehVelocity)
+  end
 
   local vehNetId = NetworkGetNetworkIdFromEntity(newVeh)
   debugPrint(string.format(
@@ -124,6 +129,8 @@ RegisterNetEvent('txsv:req:vehicle:delete', function(vehNetId)
   TriggerEvent('txsv:logger:menuEvent', src, 'deleteVehicle', allow)
   if allow then
     local vehicle = NetworkGetEntityFromNetworkId(vehNetId)
-    DeleteEntity(vehicle)
+    if vehicle and vehicle > 0 and DoesEntityExist(vehicle) then
+      DeleteEntity(vehicle)
+    end
   end
 end)

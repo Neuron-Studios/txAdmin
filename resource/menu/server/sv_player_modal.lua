@@ -30,7 +30,7 @@ RegisterNetEvent('txsv:req:tpToPlayer', function(tgtId)
 
     -- ensure the player ped exists
     local ped = GetPlayerPed(tgtId)
-    if ped then
+    if type(ped) == 'number' and ped > 0 and DoesEntityExist(ped) then
       local coords = GetEntityCoords(ped)
       data.x = coords[1]
       data.y = coords[2]
@@ -49,9 +49,12 @@ RegisterNetEvent('txsv:req:bringPlayer', function(id)
   if allow then
     -- ensure the target player ped exists
     local ped = GetPlayerPed(id)
-    if ped then
-      local coords = GetEntityCoords(GetPlayerPed(src))
-      TriggerClientEvent('txcl:tpToCoords', id, coords[1], coords[2], coords[3])
+    if type(ped) == 'number' and ped > 0 and DoesEntityExist(ped) then
+      local sourcePed = GetPlayerPed(src)
+      if type(sourcePed) == 'number' and sourcePed > 0 and DoesEntityExist(sourcePed) then
+        local coords = GetEntityCoords(sourcePed)
+        TriggerClientEvent('txcl:tpToCoords', id, coords[1], coords[2], coords[3])
+      end
     end
   end
   TriggerEvent('txsv:logger:menuEvent', src, 'summonPlayer', allow, id)

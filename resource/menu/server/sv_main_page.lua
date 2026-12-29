@@ -14,9 +14,12 @@ RegisterNetEvent('txsv:req:tpToWaypoint', function()
   if allow then
     TriggerClientEvent('txcl:tpToWaypoint', src)
     Wait(250)
-    local coords = GetEntityCoords(GetPlayerPed(src))
-    TriggerEvent('txsv:logger:menuEvent', src, 'teleportWaypoint', true,
-        { x = coords[1], y = coords[2], z = coords[3] })
+    local ped = GetPlayerPed(src)
+    if type(ped) == 'number' and ped > 0 and DoesEntityExist(ped) then
+      local coords = GetEntityCoords(ped)
+      TriggerEvent('txsv:logger:menuEvent', src, 'teleportWaypoint', true,
+          { x = coords[1], y = coords[2], z = coords[3] })
+    end
   else
     TriggerEvent('txsv:logger:menuEvent', src, 'teleportWaypoint', false)
   end
