@@ -29,6 +29,7 @@ const capitalizeHeaderNames = (headers: ResponseHeaders): ResponseHeaders => Obj
 onNet('txsv:webpipe:req', async (callbackId: unknown, method: unknown, path: unknown, headers: unknown, body: unknown) => {
     // Export discovery can dispatch events and replace the ambient source.
     const src = source;
+    if (!Number.isSafeInteger(src) || src <= 0) return;
     if (typeof callbackId !== 'number' || typeof method !== 'string' || typeof path !== 'string' || typeof body !== 'string') return;
     if (typeof headers !== 'object' || headers === null || Array.isArray(headers)) return;
 
@@ -55,7 +56,14 @@ onNet('txsv:webpipe:req', async (callbackId: unknown, method: unknown, path: unk
         return sendResp(400, '{}', {});
     }
     requestHeaders.set('X-TxAdmin-Token', LUACOMTOKEN);
-    requestHeaders.set('X-TxAdmin-Identifiers', getPlayerIdentifiers(src).join(','));
+    let identifiers: string[];
+    try {
+        identifiers = getPlayerIdentifiers(src);
+    } catch {
+        return sendResp(403, '{}', {});
+    }
+    if (!identifiers.length) return sendResp(403, '{}', {});
+    requestHeaders.set('X-TxAdmin-Identifiers', identifiers.join(','));
     requestHeaders.set('Accept-Encoding', 'identity'); //same machine, compressing would be wasted work
 
     //NOTE: Cookies are not forwarded in either direction.

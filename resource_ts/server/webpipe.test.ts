@@ -81,6 +81,25 @@ suite('Fetch WebPipe', () => {
         expect(emitLatent.mock.calls[0]!.slice(0, 5)).toEqual(['txcl:webpipe:resp', 42, 125000, 1, 200]);
     });
 
+    it('does not call player natives when the event source is missing', async () => {
+        vi.stubGlobal('source', null);
+        await import('./webpipe');
+        await handler(1, 'GET', '/auth/self', {}, '');
+        expect(isAdmin).not.toHaveBeenCalled();
+        expect(getPlayerIdentifiers).not.toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects a request if identifier lookup fails during disconnect', async () => {
+        vi.mocked(getPlayerIdentifiers).mockImplementation(() => {
+            throw new Error('player disconnected');
+        });
+        await import('./webpipe');
+        await handler(1, 'GET', '/auth/self', {}, '');
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(emitLatent.mock.calls[0]![4]).toBe(403);
+    });
+
     it('forwards the request headers with the server token and identifiers, without cookies', async () => {
         const server = createServer((request, response) => {
             const names = request.rawHeaders.filter((_value, index) => index % 2 === 0).map(name => name.toLowerCase());
